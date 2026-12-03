@@ -12,7 +12,8 @@ const EMOJI: Partial<Record<Key, string>> = {
   fish: '🐟',
   crustaceans: '🦐',
   molluscs: '🦪',
-  birch: '🌳'
+  birch: '🌳',
+  diabetes: '🔢'
 }
 
 function Svg({ size, children }: { size: number; children: React.ReactNode }) {

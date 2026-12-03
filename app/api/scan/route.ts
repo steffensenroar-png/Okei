@@ -162,6 +162,8 @@ export async function POST(req: Request) {
         headline: family.headline,
         result: {
           family: people.length > 1,
+          // Profiler med diabetes får karbohydrater fra merkingen. Påvirker ikke flagget.
+          carbFor: rows.filter((r) => ((r.conditions ?? []) as string[]).includes('diabetes')).map((r) => r.name as string),
           people,
           evaluation: people[0].evaluation,
           insights: family.insights,
@@ -179,6 +181,8 @@ export async function POST(req: Request) {
             confidence: product.confidence ?? null,
             likely: product.likely ?? null,
             nutrition: product.nutrition ?? null,
+            netQuantity: product.netQuantity ?? null,
+            nutritionFromPhoto: product.nutritionFromPhoto ?? false,
             grainInfo: product.grainInfo ?? null,
             keyhole: product.keyhole ?? false,
             labels: product.labels ?? [],

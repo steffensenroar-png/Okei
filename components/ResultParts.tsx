@@ -12,7 +12,7 @@ export const tOr = (t: (k: string) => string, key: string, fallback: string) => 
 }
 import { supabase } from '@/lib/supabase-browser'
 import { ingredientsHash } from '@/lib/hash'
-import type { Flag, Insight, MenuDishResult, Nutrition } from '@/lib/rules'
+import type { Flag, Insight, MenuDishResult, NetQuantity, Nutrition } from '@/lib/rules'
 import type { WishNote } from '@/lib/wishes'
 
 /** «Godt å vite»: forklaringer som bygger kunnskap hos familien, med kilde. */
@@ -63,6 +63,71 @@ export function MenuDishes({ dishes }: { dishes: MenuDishResult[] }) {
         </div>
       ))}
     </div>
+  )
+}
+
+const g1 = (n: number) => String(Math.round(n * 10) / 10).replace('.', ',')
+
+/**
+ * Karbohydrater fra merkingen for profiler med diabetes. Viser bare det etiketten oppgir,
+ * med en enkel omregning til mengden som spises. Regner aldri ut insulin.
+ */
+export function CarbBox({
+  n,
+  q,
+  fromPhoto,
+  names,
+  big
+}: {
+  n?: Nutrition | null
+  q?: NetQuantity | null
+  fromPhoto?: boolean
+  names?: string[]
+  big?: boolean
+}) {
+  const { t } = useT()
+  const [amount, setAmount] = useState('')
+  const carbs = n?.carbohydrates_g
+  const unit = q?.unit ?? 'g'
+  const eaten = Number(amount.replace(',', '.'))
+  return (
+    <section className={`card carb-box${big ? ' carb-big' : ''}`} aria-label={t('carb.title')}>
+      <div className="row" style={{ justifyContent: 'space-between', gap: 8, alignItems: 'baseline' }}>
+        <h2 style={{ margin: 0 }}>{t('carb.title')}</h2>
+        {names && names.length > 0 && <span className="tiny">{t('carb.for', { names: names.join(', ') })}</span>}
+      </div>
+      {carbs == null ? (
+        <p className="small" style={{ margin: 0 }}>{t('carb.missing')}</p>
+      ) : (
+        <>
+          <p className="carb-main" style={{ margin: 0 }}>
+            <b>{g1(carbs)} g</b> <span className="small">{t('carb.per100', { unit })}</span>
+          </p>
+          {n?.sugars_g != null && <p className="small muted" style={{ margin: 0 }}>{t('carb.sugar', { g: g1(n.sugars_g), unit })}</p>}
+          {q && (
+            <p className="small" style={{ margin: 0 }}>
+              {t('carb.pack', { amount: String(q.amount), unit: q.unit, g: g1((carbs * q.amount) / 100) })}
+            </p>
+          )}
+          <label className="field carb-calc">
+            {t('carb.calc', { unit })}
+            <div className="row" style={{ gap: 8, alignItems: 'center' }}>
+              <input
+                className="input"
+                inputMode="decimal"
+                value={amount}
+                onChange={(e) => setAmount(e.target.value.replace(/[^\d.,]/g, '').slice(0, 6))}
+                placeholder={unit}
+                style={{ maxWidth: 110 }}
+              />
+              {eaten > 0 && <b>{t('carb.calcResult', { g: g1((carbs * eaten) / 100) })}</b>}
+            </div>
+          </label>
+          {fromPhoto && <p className="alert warn small" style={{ margin: 0 }}>{t('carb.photo')}</p>}
+        </>
+      )}
+      <p className="tiny" style={{ margin: 0 }}>{t('carb.note')}</p>
+    </section>
   )
 }
 

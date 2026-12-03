@@ -68,6 +68,10 @@ export interface ProductData {
   /** Pakken er merket glutenfri eller har symbolet med overstreket aks. */
   glutenFreeClaim?: boolean
   nutrition?: Nutrition | null
+  /** Netto mengde i pakken, for karbohydrater per pakke. */
+  netQuantity?: NetQuantity | null
+  /** true når næringsinnholdet er lest fra bilde av AI, ikke hentet fra produktdata. */
+  nutritionFromPhoto?: boolean
   grainInfo?: string | null
   keyhole?: boolean
   labels?: string[]
@@ -78,6 +82,11 @@ export interface ProductData {
   language?: string | null
   source: string
   found: boolean
+}
+
+export interface NetQuantity {
+  amount: number
+  unit: 'g' | 'ml'
 }
 
 export interface Nutrition {

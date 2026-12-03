@@ -1,7 +1,7 @@
 // Produktoppslag på strekkode: Kassalapp (norske varer) først, så Open Food Facts.
 
 import { AllergenKey, keyFromName } from '../allergens'
-import { Nutrition, ProductData, StructuredStatus } from '../rules'
+import { NetQuantity, Nutrition, ProductData, StructuredStatus } from '../rules'
 
 const TIMEOUT_MS = 8000
 
@@ -76,6 +76,7 @@ export async function kassalapp(ean: string): Promise<ProductData | null> {
     ingredientsText: ingredients,
     structured,
     nutrition: mapNutrition(nutritionList),
+    netQuantity: mapQuantity(first?.weight, first?.weight_unit),
     labels,
     keyhole: labels.some((l) => /nøkkelhull|keyhole/i.test(l)),
     glutenFreeClaim: labels.some((l) => /glutenfri|gluten free|crossed grain/i.test(l)),
@@ -83,6 +84,37 @@ export async function kassalapp(ean: string): Promise<ProductData | null> {
     source: 'Kassalapp (norske dagligvarekjeder)',
     found: true
   }
+}
+
+/** Netto mengde til gram eller milliliter. Ukjente enheter gir null. */
+export function mapQuantity(amount: unknown, unit: unknown): NetQuantity | null {
+  const v = Number(amount)
+  if (!Number.isFinite(v) || v <= 0) return null
+  const u = String(unit ?? '').trim().toLowerCase()
+  const g: Record<string, number> = { g: 1, gr: 1, gram: 1, kg: 1000 }
+  const ml: Record<string, number> = { ml: 1, cl: 10, dl: 100, l: 1000, liter: 1000 }
+  if (g[u]) return { amount: Math.round(v * g[u]), unit: 'g' }
+  if (ml[u]) return { amount: Math.round(v * ml[u]), unit: 'ml' }
+  return null
+}
+
+/** Open Food Facts: næringsinnhold per 100 g/ml. */
+function offNutrition(n: any): Nutrition | null {
+  if (!n) return null
+  const out: Nutrition = {}
+  const pick = (k: string) => {
+    const v = Number(n[`${k}_100g`])
+    return Number.isFinite(v) ? v : undefined
+  }
+  const map: [keyof Nutrition, string][] = [
+    ['energy_kcal', 'energy-kcal'], ['carbohydrates_g', 'carbohydrates'], ['sugars_g', 'sugars'],
+    ['fiber_g', 'fiber'], ['protein_g', 'proteins'], ['fat_g', 'fat'], ['salt_g', 'salt']
+  ]
+  for (const [key, off] of map) {
+    const v = pick(off)
+    if (v != null) out[key] = v
+  }
+  return Object.keys(out).length ? out : null
 }
 
 /** Kassalapp oppgir næringsinnhold som liste med kode/visningsnavn. */
@@ -122,7 +154,7 @@ const OFF_TAGS: Record<string, AllergenKey> = {
 }
 
 export async function openFoodFacts(ean: string): Promise<ProductData | null> {
-  const fields = 'product_name,product_name_no,product_name_nb,brands,ingredients_text,ingredients_text_no,ingredients_text_nb,ingredients_text_en,allergens_tags,traces_tags'
+  const fields = 'product_name,product_name_no,product_name_nb,brands,ingredients_text,ingredients_text_no,ingredients_text_nb,ingredients_text_en,allergens_tags,traces_tags,nutriments,product_quantity,product_quantity_unit'
   const json = await getJson(
     `https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(ean)}.json?fields=${fields}`,
     { 'User-Agent': 'Okei/0.1 (lukket beta)', Accept: 'application/json' }
@@ -146,6 +178,8 @@ export async function openFoodFacts(ean: string): Promise<ProductData | null> {
     ean,
     ingredientsText: ingredients,
     structured,
+    nutrition: offNutrition(p.nutriments),
+    netQuantity: mapQuantity(p.product_quantity, p.product_quantity_unit ?? 'g'),
     source: 'Open Food Facts (åpen, brukerbidratt database)',
     found: true
   }
@@ -156,7 +190,13 @@ export async function lookupBarcode(ean: string): Promise<ProductData> {
   if (k && (k.ingredientsText || Object.keys(k.structured ?? {}).length)) return k
   const o = await openFoodFacts(ean)
   if (o && (o.ingredientsText || Object.keys(o.structured ?? {}).length)) {
-    return { ...o, name: k?.name ?? o.name, brand: k?.brand ?? o.brand }
+    return {
+      ...o,
+      name: k?.name ?? o.name,
+      brand: k?.brand ?? o.brand,
+      nutrition: k?.nutrition ?? o.nutrition,
+      netQuantity: k?.netQuantity ?? o.netQuantity
+    }
   }
   if (k) return k
   if (o) return o

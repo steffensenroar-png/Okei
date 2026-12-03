@@ -22,7 +22,7 @@ export default function Privacy() {
         <h2>Hva vi lagrer</h2>
         <ul style={{ margin: 0, paddingLeft: 20 }}>
           <li>E-postadresse og navn fra innloggingen (Google eller e-postlenke).</li>
-          <li>Profilene du lager: navn, valgfritt fødselsår, allergier og alvorlighetsgrad. Allergier er helseopplysninger.</li>
+          <li>Profilene du lager: navn, valgfritt fødselsår, allergier og alvorlighetsgrad, og tilstander som cøliaki og diabetes. Dette er helseopplysninger.</li>
           <li>Valgfritt profilbilde. Det lagres lite (320 × 320 piksler) og vises for familien og på allergikort du deler.</li>
           <li>Resultatene av skann: produktnavn, ingrediensliste, flagg og eventuell tilbakemelding.</li>
         </ul>
@@ -91,7 +91,7 @@ function PrivacyEn() {
         <h2>What we store</h2>
         <ul style={{ margin: 0, paddingLeft: 20 }}>
           <li>Email address and name from your sign-in (Google or email link).</li>
-          <li>The profiles you create: name, optional birth year, allergies and severity. Allergies are health data.</li>
+          <li>The profiles you create: name, optional birth year, allergies and severity, and conditions such as coeliac disease and diabetes. This is health data.</li>
           <li>An optional profile photo. It is stored small (320 × 320 pixels) and shown to your family and on allergy cards you share.</li>
           <li>Scan results: product name, ingredient list, flag and any feedback.</li>
         </ul>

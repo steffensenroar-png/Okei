@@ -5,6 +5,7 @@ import Anthropic from '@anthropic-ai/sdk'
 import { AsyncLocalStorage } from 'node:async_hooks'
 import { AllergenKey } from '../allergens'
 import { Legibility, Nutrition, ProductData } from '../rules'
+import { mapQuantity } from './products'
 
 const MODEL = process.env.ANTHROPIC_MODEL || 'claude-sonnet-5-5'
 
@@ -111,6 +112,14 @@ const LABEL_TOOL: Anthropic.Tool = {
           salt_g: { type: 'number' }
         }
       },
+      net_quantity: {
+        type: 'object',
+        description: 'Netto mengde i pakken hvis den står på bildet, for eksempel 400 g eller 1,5 l. Utelat hvis du ikke ser den.',
+        properties: {
+          amount: { type: 'number' },
+          unit: { type: 'string', enum: ['g', 'kg', 'ml', 'cl', 'dl', 'l'] }
+        }
+      },
       grain_info: {
         type: 'string',
         description: 'Ordrett tekst om grovhet eller kornandel, f.eks. Brødskalaen «Ekstra grovt 75–100 %» eller «sammalt hvete 30 %». Tom streng hvis ingen.'
@@ -154,6 +163,7 @@ export async function readLabel(
     may_contain_text: string
     gluten_free_claim?: boolean
     nutrition_per_100g?: Nutrition
+    net_quantity?: { amount?: number; unit?: string }
     grain_info?: string
     keyhole?: boolean
     declared_allergens?: AllergenKey[]
@@ -182,6 +192,8 @@ export async function readLabel(
     legibility: isList ? out.legibility : 'poor',
     glutenFreeClaim: !!out.gluten_free_claim,
     nutrition: cleanNutrition(out.nutrition_per_100g),
+    nutritionFromPhoto: true,
+    netQuantity: mapQuantity(out.net_quantity?.amount, out.net_quantity?.unit),
     grainInfo: out.grain_info?.trim() || null,
     keyhole: !!out.keyhole,
     aiDeclared: isList

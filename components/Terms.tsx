@@ -35,9 +35,10 @@ export default function Terms() {
       </S>
 
       <S h="2. Hva Okei er, og hva Okei ikke er">
-        <p>Okei er et oppslagsverk som sjekker matvarer mot allergiene og kostholdet du har lagt inn. Svarene bygger på produktdata og tekst som leses av AI, og de kan være feil eller ufullstendige.</p>
+        <p>Okei er et oppslagsverk som sjekker matvarer mot allergiene og kostholdet du har lagt inn, og viser næringsinnhold fra merkingen. Svarene bygger på produktdata og tekst som leses av AI, og de kan være feil eller ufullstendige.</p>
         <ul style={ul}>
           <li>Okei er ikke medisinsk utstyr og erstatter ikke lege eller ernæringsfysiolog.</li>
+          <li>For diabetes viser Okei bare karbohydrater fra merkingen. Okei regner ikke ut insulin og gir ikke doseringsråd.</li>
           <li>Les alltid etiketten på varen før den spises. Etiketten gjelder foran Okei.</li>
           <li>Ved alvorlig allergisk reaksjon: ring 113.</li>
         </ul>
@@ -120,9 +121,10 @@ function TermsEn() {
       </S>
 
       <S h="2. What Okei is, and what it is not">
-        <p>Okei is a reference tool that checks food against the allergies and diet you have entered. Answers are based on product data and text read by AI, and they can be wrong or incomplete.</p>
+        <p>Okei is a reference tool that checks food against the allergies and diet you have entered, and shows nutrition information from the label. Answers are based on product data and text read by AI, and they can be wrong or incomplete.</p>
         <ul style={ul}>
           <li>Okei is not a medical device and does not replace a doctor or dietitian.</li>
+          <li>For diabetes, Okei only shows carbohydrates from the label. Okei does not calculate insulin or give dosing advice.</li>
           <li>Always read the label before eating. The label takes precedence over Okei.</li>
           <li>In a severe allergic reaction, call the emergency number (113 in Norway).</li>
         </ul>

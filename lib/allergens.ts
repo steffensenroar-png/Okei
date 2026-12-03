@@ -313,7 +313,8 @@ for (const def of ALLERGENS) {
 }
 
 // Tilstander: sykdommer og intoleranser som regelmotoren oversetter til hva man må passe på.
-export type ConditionKey = 'coeliac' | 'coeliac_strict' | 'lactose' | 'birch' | 'vegetarian' | 'vegan'
+// «diabetes» påvirker ikke flagget. Den viser bare karbohydrater fra merkingen (se CarbBox).
+export type ConditionKey = 'coeliac' | 'coeliac_strict' | 'lactose' | 'birch' | 'vegetarian' | 'vegan' | 'diabetes'
 export type DietKey = 'vegetarian' | 'vegan'
 export const DIETS: DietKey[] = ['vegetarian', 'vegan']
 
@@ -329,6 +330,11 @@ export const CONDITIONS: { key: ConditionKey; label: string; hint: string }[] = 
     key: 'birch',
     label: 'Bjørkepollenallergi',
     hint: 'Varsler om rå frukt, grønnsaker og nøtter som ofte gir kløe i munnen. Mange tåler dem kokt eller skrellet.'
+  },
+  {
+    key: 'diabetes',
+    label: 'Diabetes',
+    hint: 'Viser karbohydrater og sukker fra merkingen, per 100 g og per pakke. Gir ikke rødt eller gult, og regner ikke ut insulin.'
   }
 ]
 

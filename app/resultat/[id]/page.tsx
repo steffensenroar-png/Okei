@@ -10,9 +10,9 @@ import { FlagIcon } from '@/components/Icons'
 import AllergenIcon, { StatusIcon } from '@/components/AllergenIcon'
 import { supabase } from '@/lib/supabase-browser'
 import { apiPost } from '@/lib/client'
-import type { Evaluation, Finding, Flag, Insight, MenuDishResult, Msg, Nutrition, PersonResult } from '@/lib/rules'
+import type { Evaluation, Finding, Flag, Insight, MenuDishResult, Msg, NetQuantity, Nutrition, PersonResult } from '@/lib/rules'
 import type { WishNote } from '@/lib/wishes'
-import { ChangedWarning, Insights, MenuDishes, NutritionBox, SaveSafe, sourceText, WishNotes } from '@/components/ResultParts'
+import { CarbBox, ChangedWarning, Insights, MenuDishes, NutritionBox, SaveSafe, sourceText, WishNotes } from '@/components/ResultParts'
 import { CallButton, getKidMode, KidMode, speak } from '@/components/KidMode'
 
 interface Scan {
@@ -30,6 +30,7 @@ interface Scan {
   created_at: string
   result: {
     family?: boolean
+    carbFor?: string[]
     people?: (PersonResult & { wishes?: WishNote[] })[]
     evaluation: Evaluation
     insights?: Insight[]
@@ -47,6 +48,8 @@ interface Scan {
       tracesText?: string | null
       confidence?: string | null
       nutrition?: Nutrition | null
+      netQuantity?: NetQuantity | null
+      nutritionFromPhoto?: boolean
       grainInfo?: string | null
       keyhole?: boolean
       translatedText?: string | null
@@ -400,6 +403,20 @@ function Result() {
           <div className="stack" style={{ gap: 10 }}>
             {sorted.map((p) => <PersonCard key={p.profileId || p.name} person={p} avatar={p.profileId ? avatars[p.profileId] : undefined} />)}
           </div>
+        )}
+
+        {(scan.result.carbFor?.length ?? 0) > 0 && scan.mode !== 'menu' && (
+          scan.mode === 'food' ? (
+            <section className="card carb-box"><h2 style={{ margin: 0 }}>{t('carb.title')}</h2><p className="small" style={{ margin: 0 }}>{t('carb.food')}</p></section>
+          ) : (
+            <CarbBox
+              n={product.nutrition}
+              q={product.netQuantity}
+              fromPhoto={product.nutritionFromPhoto}
+              names={many ? scan.result.carbFor : undefined}
+              big={!!kid}
+            />
+          )
         )}
 
         {scan.mode !== 'food' && ingredients && (

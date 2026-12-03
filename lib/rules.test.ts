@@ -362,3 +362,18 @@ describe('vegetar og vegansk', () => {
     expect(r.flag).toBe('red')
   })
 })
+
+describe('diabetes', () => {
+  const emma: ProfileInput = { name: 'Emma', allergens: [{ key: 'milk', severity: 'moderate' }] }
+  const emmaDia: ProfileInput = { ...emma, conditions: ['diabetes'] }
+  const bareDia: ProfileInput = { name: 'Jonas', allergens: [], conditions: ['diabetes'] }
+  it('endrer aldri flagget: sukker og karbohydrater gir ikke rødt eller gult', () => {
+    for (const text of ['Sukker, glukosesirup, kakao.', 'Hvetemel, melk, sukker.', 'Druesukker, fruktose, maisstivelse.']) {
+      expect(evaluate(label(text), emmaDia).flag).toBe(evaluate(label(text), emma).flag)
+      expect(evaluate(label(text), bareDia).flag).toBe('green')
+    }
+  })
+  it('gir ingen funn av egen tilstand', () => {
+    expect(evaluate(label('Sukker, glukosesirup.'), bareDia).findings).toHaveLength(0)
+  })
+})
