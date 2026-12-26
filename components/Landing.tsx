@@ -36,8 +36,8 @@ export default function Landing() {
           </h1>
           <p className="ld-lead">{t('ld2.lead')}</p>
           <div className="ld-cta">
-            <Link className="btn btn-primary" href="/logg-inn">{t('ld2.start')}</Link>
-            <a className="btn" href="#barnet">{t('ld.how')}</a>
+            <Link className="btn btn-primary" href="/prov">{t('try.cta')}</Link>
+            <Link className="btn" href="/logg-inn">{t('ld2.start')}</Link>
           </div>
           <p className="tiny">{t('ld.free')}</p>
         </div>

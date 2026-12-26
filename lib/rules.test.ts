@@ -377,3 +377,21 @@ describe('diabetes', () => {
     expect(evaluate(label('Sukker, glukosesirup.'), bareDia).findings).toHaveLength(0)
   })
 })
+
+describe('varer lest inn av brukere', () => {
+  const emma: ProfileInput = { name: 'Emma', allergens: [{ key: 'milk', severity: 'moderate' }] }
+  const base: ProductData = { mode: 'barcode', ean: '7000000000000', source: 'Lest inn av Okei-brukere (foto av pakken)', found: true }
+  it('lest av bare én bruker gir aldri grønt', () => {
+    const r = evaluate({ ...base, ingredientsText: 'Havregryn, sukker, salt.', legibility: 'partial', community: 'unverified' }, emma)
+    expect(r.flag).toBe('yellow')
+  })
+  it('lest av bare én bruker gir fortsatt rødt ved treff', () => {
+    const r = evaluate({ ...base, ingredientsText: 'Hvetemel, melkepulver.', legibility: 'partial', community: 'unverified' }, emma)
+    expect(r.flag).toBe('red')
+  })
+  it('bekreftet av to brukere kan gi grønt, med forklaring', () => {
+    const r = evaluate({ ...base, ingredientsText: 'Havregryn, sukker, salt.', legibility: 'good', community: 'verified' }, emma)
+    expect(r.flag).toBe('green')
+    expect(r.insights?.some((i) => i.id === 'community')).toBe(true)
+  })
+})

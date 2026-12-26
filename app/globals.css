@@ -565,3 +565,34 @@ html[data-theme='dark'] .ld-phone-screen { background: #1b2622; }
 .carb-main b { font-size: 30px; line-height: 1.1; }
 .carb-big .carb-main b { font-size: 44px; }
 .carb-calc { gap: 6px; }
+
+/* Prøv uten konto */
+.try-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+.try-chip {
+  display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 8px 12px; border-radius: 14px;
+  border: 2px solid var(--line, #d9dfdb); background: var(--surface); color: var(--ink); font: inherit; font-weight: 600; text-align: left; cursor: pointer;
+}
+.try-chip[aria-pressed='true'] { border-color: var(--brand); background: var(--brand-tint); }
+
+/* Butikkmodus */
+.shop-now {
+  position: absolute; left: 10px; right: 10px; top: 52px; z-index: 3; border-radius: 16px; padding: 10px 12px;
+  display: flex; align-items: center; gap: 10px; color: #fff; font-weight: 600; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+}
+.shop-now.busy { background: rgba(10, 16, 14, 0.75); }
+.shop-now.red { background: var(--red); }
+.shop-now.yellow { background: var(--amber-bg); color: #3d2600; }
+.shop-now.green { background: var(--green); }
+.shop-now .flag-icon { background: #fff; border-radius: 50%; display: flex; padding: 4px; flex: none; }
+.shop-now-link { display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; width: 100%; min-width: 0; }
+.shop-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: 0.9; }
+.shop-bar { gap: 8px; align-items: center; }
+.shop-bar .who-chip { flex: none; }
+.shop-dot {
+  display: inline-flex; align-items: center; gap: 5px; flex: none; padding: 4px 10px; border-radius: 999px; font-size: 13px;
+  text-decoration: none; color: var(--ink); background: var(--surface-2, #eef1ef); white-space: nowrap;
+}
+.shop-item { cursor: pointer; align-items: center; }
+.shop-item.done { opacity: 0.55; }
+.shop-item.done span { text-decoration: line-through; }
+.contrib { border-left: 4px solid var(--brand); }

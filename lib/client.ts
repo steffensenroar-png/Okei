@@ -3,6 +3,7 @@
 import { supabase } from './supabase-browser'
 import { isLang, Lang, tr } from './i18n/core'
 import type { AllergenKey, ConditionKey, Severity } from './allergens'
+import type { Msg } from './rules'
 
 export interface FamilyProfile {
   id: string
@@ -32,7 +33,9 @@ export function avatarStyle(i: number) {
   return { background: bg, color: fg }
 }
 
-export async function postScan(body: Record<string, unknown>): Promise<{ id: string; flag: string }> {
+export async function postScan(
+  body: Record<string, unknown>
+): Promise<{ id: string; flag: 'red' | 'yellow' | 'green'; headline?: string; headlineMsg?: Msg | null; name?: string | null }> {
   return apiPost('/api/scan', body)
 }
 

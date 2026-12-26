@@ -2,6 +2,7 @@
 
 import { AllergenKey, keyFromName } from '../allergens'
 import { NetQuantity, Nutrition, ProductData, StructuredStatus } from '../rules'
+import { anonClient } from './auth'
 
 const TIMEOUT_MS = 8000
 
@@ -198,7 +199,45 @@ export async function lookupBarcode(ean: string): Promise<ProductData> {
       netQuantity: k?.netQuantity ?? o.netQuantity
     }
   }
+  const c = await communityProduct(ean)
+  if (c) return { ...c, name: k?.name ?? o?.name ?? c.name, brand: k?.brand ?? o?.brand ?? null, image: k?.image ?? null }
   if (k) return k
   if (o) return o
   return { mode: 'barcode', ean, source: 'Ingen treff', found: false }
+}
+
+/**
+ * Varer som Okei-brukere har lest inn fra bilde når produktdata manglet.
+ * Lest av bare én bruker: merkes «unverified» og kan aldri gi grønt (legibility partial).
+ */
+export async function communityProduct(ean: string): Promise<ProductData | null> {
+  try {
+    const { data } = await anonClient().rpc('community_product', { p_ean: ean })
+    const c = data as {
+      name?: string | null
+      ingredients_text?: string
+      traces_text?: string | null
+      nutrition?: Nutrition | null
+      net_quantity?: NetQuantity | null
+      confirmations?: number
+    } | null
+    if (!c?.ingredients_text) return null
+    const verified = (c.confirmations ?? 0) >= 2
+    return {
+      mode: 'barcode',
+      ean,
+      name: c.name ?? null,
+      ingredientsText: c.ingredients_text,
+      tracesText: c.traces_text ?? null,
+      nutrition: c.nutrition ?? null,
+      nutritionFromPhoto: true,
+      netQuantity: c.net_quantity ?? null,
+      legibility: verified ? 'good' : 'partial',
+      community: verified ? 'verified' : 'unverified',
+      source: 'Lest inn av Okei-brukere (foto av pakken)',
+      found: true
+    }
+  } catch {
+    return null
+  }
 }

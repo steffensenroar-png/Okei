@@ -80,6 +80,8 @@ export interface ProductData {
   aiDeclared?: { contains: AllergenKey[]; traces: AllergenKey[] }
   translatedText?: string | null
   language?: string | null
+  /** Varen er lest inn fra bilde av andre brukere. «unverified» = bare én bruker, kan aldri gi grønt. */
+  community?: 'unverified' | 'verified'
   source: string
   found: boolean
 }
@@ -468,6 +470,7 @@ function evaluateCore(product: ProductData, profile: ProfileInput, flags: CoreFl
     for (const a of ambiguous) if (a.noteKey) R(a.noteKey)
     if (unknown.length) R('r.missing', { items: items(unknown) })
     if (!legible && product.mode !== 'barcode') R('r.partial')
+    if (product.community === 'unverified') R('r.community')
     if (otherTraces.length) return out('yellow', 'h.traces', { items: items(otherTraces) }, others)
     if (ambiguous.length) {
       return ambiguous[0].key === 'birch'
@@ -528,6 +531,7 @@ function buildInsights(product: ProductData, profile: ProfileInput, ev: Evaluati
   const animalAllergy = profile.allergens.some((a) => ['milk', 'egg', 'fish', 'crustaceans', 'molluscs'].includes(a.key)) || conditions.includes('lactose')
   if (animalAllergy && /\b(vegansk|veganskt|vegan|vegano|vegana|végétalien|vegaaninen)\b/.test(normalize(`${product.name ?? ''} ${text}`))) out.push(INSIGHTS.vegan_not_free)
   if (flags.aiUpgraded) out.push(INSIGHTS.ai_net)
+  if (product.community) out.push(INSIGHTS.community)
   return out
 }
 

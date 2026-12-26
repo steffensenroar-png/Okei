@@ -5,7 +5,7 @@ import Link from 'next/link'
 import AuthGate, { useSession } from '@/components/AuthGate'
 import { supabase } from '@/lib/supabase-browser'
 import { ALLERGENS, AllergenKey, CONDITIONS, ConditionKey, DIETS, DietKey, Severity } from '@/lib/allergens'
-import { FamilyProfile } from '@/lib/client'
+import { FamilyProfile, storeGet } from '@/lib/client'
 import AllergenIcon from '@/components/AllergenIcon'
 import { Animal, ANIMALS, animalFor, Avatar, Mascot } from '@/components/Art'
 import { Accent, ACCENTS, getAccent, getTheme, saveTheme, Theme, THEMES } from '@/lib/theme'
@@ -31,6 +31,22 @@ type Draft = {
 }
 
 const empty = (n = 0): Draft => ({ name: '', birth_year: '', allergens: {}, conditions: [], custom: '', avatar: ANIMALS[n % ANIMALS.length].id, photo: null, emergency_note: '', epipen_expiry: '', wishes: {} })
+
+/** Valgene fra «Prøv uten konto» følger med inn i den første profilen. */
+function fromTry(d: Draft): Draft {
+  try {
+    const s = JSON.parse(storeGet('okei.try') ?? 'null') as { name?: string; allergens?: string[]; coeliac?: boolean } | null
+    if (!s) return d
+    return {
+      ...d,
+      name: String(s.name ?? '').slice(0, 40),
+      allergens: Object.fromEntries((s.allergens ?? []).filter((k) => ALLERGENS.some((a) => a.key === k)).map((k) => [k, 'moderate'])) as Draft['allergens'],
+      conditions: s.coeliac ? ['coeliac'] : []
+    }
+  } catch {
+    return d
+  }
+}
 
 function toDraft(p: FamilyProfile): Draft {
   return {
@@ -309,7 +325,7 @@ function Profiles() {
 
   useEffect(() => {
     load().then(({ own, others }) => {
-      if ((!own.length && !others.length) || new URLSearchParams(window.location.search).has('ny')) setDraft(empty(own.length))
+      if ((!own.length && !others.length) || new URLSearchParams(window.location.search).has('ny')) setDraft(own.length ? empty(own.length) : fromTry(empty(0)))
     })
   }, [])
 

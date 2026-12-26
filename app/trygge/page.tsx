@@ -19,6 +19,54 @@ interface Safe {
 function SafeList() {
   const { t, locale } = useT()
   const [rows, setRows] = useState<Safe[] | null>(null)
+  const [token, setToken] = useState<string | null>(null)
+  const [copied, setCopied] = useState(false)
+  const [shareError, setShareError] = useState('')
+  const link = token && typeof window !== 'undefined' ? `${window.location.origin}/liste/${token}` : ''
+
+  useEffect(() => {
+    supabase()
+      .from('safe_list_shares')
+      .select('token')
+      .gt('expires_at', new Date().toISOString())
+      .maybeSingle()
+      .then(({ data }) => setToken((data as { token: string } | null)?.token ?? null))
+  }, [])
+
+  async function share() {
+    setShareError('')
+    let tk = token
+    if (!tk) {
+      // Én lenke per bruker: fjern en eventuelt utløpt, og lag en ny.
+      await supabase().from('safe_list_shares').delete().neq('token', '')
+      const { data, error } = await supabase().from('safe_list_shares').insert({}).select('token').single()
+      if (error || !data) return setShareError(t('err.generic'))
+      tk = (data as { token: string }).token
+      setToken(tk)
+    }
+    const url = `${window.location.origin}/liste/${tk}`
+    const text = t('list.shareText')
+    if (navigator.share) {
+      try {
+        await navigator.share({ text, url })
+        return
+      } catch {
+        /* avbrutt: vis lenken i stedet */
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(url)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2500)
+    } catch {
+      /* lenken vises under */
+    }
+  }
+
+  async function stopShare() {
+    await supabase().from('safe_list_shares').delete().neq('token', '')
+    setToken(null)
+  }
 
   async function load() {
     const { data } = await supabase().from('safe_products').select('id, ean, name, brand, image, created_at').order('name')
@@ -55,6 +103,18 @@ function SafeList() {
         </div>
       ) : (
         <div className="stack" style={{ gap: 8 }}>
+          <section className="card stack" style={{ gap: 8 }}>
+            <b>{t('list.shareTitle')}</b>
+            <p className="small muted" style={{ margin: 0 }}>{t('list.shareIntro')}</p>
+            <button className="btn btn-primary" onClick={share}>{copied ? t('list.copied') : token ? t('list.shareAgain') : t('list.share')}</button>
+            {token && (
+              <>
+                <p className="tiny" style={{ margin: 0, wordBreak: 'break-all' }}>{link}</p>
+                <button className="linkbtn small" style={{ alignSelf: 'flex-start' }} onClick={stopShare}>{t('list.stop')}</button>
+              </>
+            )}
+            {shareError && <div className="alert error" role="alert">{shareError}</div>}
+          </section>
           {rows.map((r) => (
             <div key={r.id} className="card row" style={{ gap: 12 }}>
               {r.image ? (

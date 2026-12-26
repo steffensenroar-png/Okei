@@ -119,6 +119,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ id: scan.id, flag: ev.flag })
     }
 
+    let contributed = false
     let product: ProductData
     if (body.mode === 'barcode') {
       const ean = String(body.ean ?? '').replace(/\D/g, '')
@@ -128,6 +129,25 @@ export async function POST(req: Request) {
       product = await track(() => guessFood(image, media))
     } else {
       product = await track(() => readLabel(image, media, body.mode === 'product' ? 'product' : 'food', LANGS.includes(String(body.lang)) ? String(body.lang) : 'no'))
+    }
+
+    // Ukjent strekkode + lesbart bilde av ingredienslisten: varen lagres for alle (uten persondata).
+    const forEan = String(body.ean ?? '').replace(/\D/g, '')
+    if (body.mode === 'label' && forEan.length >= 8 && forEan.length <= 14 && product.legibility === 'good' && (product.ingredientsText ?? '').trim().length >= 10) {
+      product.ean = forEan
+      const hash = ingredientsHash(product.ingredientsText)
+      if (hash) {
+        await db.rpc('contribute_product', {
+          p_ean: forEan,
+          p_name: product.name ?? null,
+          p_ingredients: product.ingredientsText!.trim().slice(0, 6000),
+          p_traces: (product.tracesText ?? '').trim().slice(0, 2000),
+          p_hash: hash,
+          p_nutrition: product.nutrition ?? null,
+          p_quantity: product.netQuantity ?? null
+        })
+        contributed = true
+      }
     }
 
     const family = evaluateFamily(product, profiles)
@@ -162,6 +182,7 @@ export async function POST(req: Request) {
         headline: family.headline,
         result: {
           family: people.length > 1,
+          contributed,
           // Profiler med diabetes får karbohydrater fra merkingen. Påvirker ikke flagget.
           carbFor: rows.filter((r) => ((r.conditions ?? []) as string[]).includes('diabetes')).map((r) => r.name as string),
           people,
@@ -188,7 +209,9 @@ export async function POST(req: Request) {
             labels: product.labels ?? [],
             glutenFreeClaim: product.glutenFreeClaim ?? false,
             translatedText: product.translatedText ?? null,
-            language: product.language ?? null
+            language: product.language ?? null,
+            community: product.community ?? null,
+            found: product.found
           }
         }
       })
@@ -196,7 +219,7 @@ export async function POST(req: Request) {
       .single()
     if (sErr || !scan) throw new HttpError(500, 'Kunne ikke lagre resultatet', 'save_failed')
 
-    return NextResponse.json({ id: scan.id, flag: family.flag })
+    return NextResponse.json({ id: scan.id, flag: family.flag, headline: family.headline, headlineMsg: family.headlineMsg ?? null, name: product.name ?? null })
   } catch (e) {
     return errorResponse(e, 'scan error')
   }

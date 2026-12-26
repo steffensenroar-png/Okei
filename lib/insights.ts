@@ -110,6 +110,13 @@ export const INSIGHTS: Record<string, Insight> = {
       'Okei sjekker etiketten to ganger: med en fast ordliste og med AI som ser hvilke allergener som er uthevet. Her så AI-en et allergen som ordlisten ikke kjente igjen, ofte fordi etiketten er på et annet språk eller bruker et uvanlig ord. Svaret blir da strengere, aldri mildere. Les etiketten selv.',
     source: { label: 'EU-forordning 1169/2011: allergener skal utheves i ingredienslisten', url: 'https://eur-lex.europa.eu/legal-content/NO/TXT/?uri=CELEX:32011R1169' }
   },
+  community: {
+    id: 'community',
+    title: 'Lest inn av Okei-brukere',
+    text:
+      'Denne varen fantes ikke i produktdataene. Ingredienslisten er lest fra et bilde som en annen Okei-bruker tok av pakken. Før minst to brukere har lest inn samme liste, kan svaret ikke bli grønt. Oppskrifter endres, så les alltid etiketten på pakken du holder i hånden.',
+    source: { label: 'EU-forordning 1169/2011: merkingen på pakken gjelder', url: 'https://eur-lex.europa.eu/legal-content/NO/TXT/?uri=CELEX:32011R1169' }
+  },
   menu_ask: {
     id: 'menu_ask',
     title: 'Spør alltid personalet',

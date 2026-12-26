@@ -259,6 +259,7 @@ export function sourceText(t: (k: string) => string, source: string | null): str
   const s = source ?? ''
   if (/kassalapp/i.test(s)) return t('src.kassalapp')
   if (/open food facts/i.test(s)) return t('src.off')
+  if (/okei-brukere/i.test(s)) return t('src.community')
   if (/produktets/i.test(s)) return t('src.product')
   if (/ingrediensliste/i.test(s)) return t('src.label')
   if (/bildegjenkjenning/i.test(s)) return t('src.food')

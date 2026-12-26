@@ -31,6 +31,7 @@ interface Scan {
   result: {
     family?: boolean
     carbFor?: string[]
+    contributed?: boolean
     people?: (PersonResult & { wishes?: WishNote[] })[]
     evaluation: Evaluation
     insights?: Insight[]
@@ -398,6 +399,15 @@ function Result() {
           <h2>{scan.product_name || (scan.mode === 'barcode' ? t('res.barcode', { ean: scan.ean ?? '' }) : t('res.unknownProduct'))}</h2>
           <span className="tiny" style={{ textAlign: 'right' }}>{t(`src.mode.${scan.mode}`)}</span>
         </div>
+
+        {scan.mode === 'barcode' && scan.ean && !product.ingredientsText && (
+          <section className="card stack contrib" style={{ gap: 8 }}>
+            <b>{t('contrib.title')}</b>
+            <p className="small" style={{ margin: 0 }}>{t('contrib.text')}</p>
+            <Link className="btn btn-primary" href={`/skann?mode=label&ean=${scan.ean}`}>{t('contrib.cta')}</Link>
+          </section>
+        )}
+        {scan.result.contributed && <p className="alert success small" style={{ margin: 0 }}>{t('contrib.thanks')}</p>}
 
         {many && (
           <div className="stack" style={{ gap: 10 }}>

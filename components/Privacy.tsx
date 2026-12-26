@@ -25,7 +25,10 @@ export default function Privacy() {
           <li>Profilene du lager: navn, valgfritt fødselsår, allergier og alvorlighetsgrad, og tilstander som cøliaki og diabetes. Dette er helseopplysninger.</li>
           <li>Valgfritt profilbilde. Det lagres lite (320 × 320 piksler) og vises for familien og på allergikort du deler.</li>
           <li>Resultatene av skann: produktnavn, ingrediensliste, flagg og eventuell tilbakemelding.</li>
+          <li>Når du tar bilde av ingredienslisten til en vare som mangler i produktdataene, lagres ingredienslisten sammen med strekkoden, så andre som skanner varen får svar. Navnet ditt og allergiene dine følger ikke med.</li>
+          <li>Deler du listen over trygge varer, kan alle med lenken se varene og fornavnene på profilene, til du stopper delingen.</li>
         </ul>
+        <p>Prøver du Okei uten konto, ligger valgene dine bare på enheten din. De sendes med hvert skann og lagres ikke. For å hindre misbruk lagrer vi et anonymt fingeravtrykk av nettverksadressen i opptil to døgn.</p>
         <p>Bilder du tar lagres ikke av Okei. De sendes til analyse og forkastes.</p>
       </section>
 
@@ -94,7 +97,10 @@ function PrivacyEn() {
           <li>The profiles you create: name, optional birth year, allergies and severity, and conditions such as coeliac disease and diabetes. This is health data.</li>
           <li>An optional profile photo. It is stored small (320 × 320 pixels) and shown to your family and on allergy cards you share.</li>
           <li>Scan results: product name, ingredient list, flag and any feedback.</li>
+          <li>When you photograph the ingredient list of a product missing from the product data, the ingredient list is stored with the barcode so others who scan the product get an answer. Your name and your allergies are not included.</li>
+          <li>If you share your list of safe products, anyone with the link can see the products and the first names on the profiles until you stop sharing.</li>
         </ul>
+        <p>If you try Okei without an account, your choices stay on your device. They are sent with each scan and not stored. To prevent abuse we keep an anonymous fingerprint of the network address for up to two days.</p>
         <p>Okei does not store the photos you scan. They are sent for analysis and discarded.</p>
       </section>
 

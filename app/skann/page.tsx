@@ -6,12 +6,22 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import AuthGate, { useSession } from '@/components/AuthGate'
 import BarcodeScanner from '@/components/BarcodeScanner'
-import { CameraIcon, Logo, LogoMark } from '@/components/Icons'
+import { CameraIcon, FlagIcon, Logo, LogoMark } from '@/components/Icons'
 import { supabase } from '@/lib/supabase-browser'
 import { compressImage, FamilyProfile, postScan, storeGet, storeSet } from '@/lib/client'
 import { animalFor, Avatar, Mascot, ModeArt } from '@/components/Art'
 import RecallBanner from '@/components/RecallBanner'
 import { KidScan, getKidMode } from '@/components/KidMode'
+import type { Msg } from '@/lib/rules'
+
+interface ShopItem {
+  id: string
+  ean: string
+  flag: 'red' | 'yellow' | 'green'
+  name: string | null
+  headline?: string
+  headlineMsg?: Msg | null
+}
 
 type Mode = 'barcode' | 'label' | 'food' | 'menu' | 'product'
 
@@ -50,8 +60,15 @@ function Scan() {
 
 function FullScan() {
   const router = useRouter()
-  const { t, lang } = useT()
+  const { t, f, lang } = useT()
   const session = useSession()
+  // Butikkmodus: svaret vises over kameraet, og skanneren fortsetter.
+  const [shop, setShop] = useState(false)
+  const [shopItems, setShopItems] = useState<ShopItem[]>([])
+  const [resume, setResume] = useState(0)
+  const lastScan = useRef<{ ean: string; at: number }>({ ean: '', at: 0 })
+  // Ukjent strekkode: bildet av ingredienslisten knyttes til koden og lagres for alle.
+  const [forEan, setForEan] = useState('')
   const [sharedWith, setSharedWith] = useState<string[]>([])
   const [profiles, setProfiles] = useState<FamilyProfile[] | null>(null)
   const [selected, setSelected] = useState<string[]>([])
@@ -86,6 +103,13 @@ function FullScan() {
         setSelected(valid.length ? valid : list[0] ? [list[0].id] : [])
         const savedMode = storeGet('okei.mode') as Mode | null
         if (savedMode && MODES.some((m) => m.id === savedMode)) setMode(savedMode)
+        setShop(storeGet('okei.shop') === '1')
+        const q = new URLSearchParams(window.location.search)
+        const ean = (q.get('ean') ?? '').replace(/\D/g, '')
+        if (q.get('mode') === 'label' && ean.length >= 8 && ean.length <= 14) {
+          setMode('label')
+          setForEan(ean)
+        }
       })
   }, [])
 
@@ -110,6 +134,7 @@ function FullScan() {
 
   function pickMode(m: Mode) {
     setMode(m)
+    if (m !== 'label') setForEan('')
     setError('')
     storeSet('okei.mode', m)
   }
@@ -119,12 +144,44 @@ function FullScan() {
     setBusy(true)
     setError('')
     try {
-      const res = await postScan({ ...body, mode, profileIds: selected, lang })
+      const res = await postScan({ ...body, mode, profileIds: selected, lang, ...(mode === 'label' && forEan ? { ean: forEan } : {}) })
       router.push(`/resultat/${res.id}`)
     } catch (e) {
       setError(e instanceof Error ? e.message : t('err.generic'))
       setBusy(false)
     }
+  }
+
+  async function shopScan(ean: string) {
+    // Samme vare ligger ofte i bildet et øyeblikk til: ikke sjekk den to ganger på rad.
+    if (ean === lastScan.current.ean && Date.now() - lastScan.current.at < 6000) {
+      setTimeout(() => setResume((n) => n + 1), 1200)
+      return
+    }
+    if (!selected.length) return
+    setBusy(true)
+    setError('')
+    try {
+      const res = await postScan({ ean, mode: 'barcode', profileIds: selected, lang })
+      lastScan.current = { ean, at: Date.now() }
+      setShopItems((list) => [{ id: res.id, ean, flag: res.flag, name: res.name ?? null, headline: res.headline, headlineMsg: res.headlineMsg }, ...list].slice(0, 30))
+      try {
+        navigator.vibrate?.(res.flag === 'red' ? [90, 60, 90] : 40)
+      } catch {
+        /* ikke støttet */
+      }
+    } catch (e) {
+      setError(e instanceof Error ? e.message : t('err.generic'))
+    } finally {
+      setBusy(false)
+      setResume((n) => n + 1)
+    }
+  }
+
+  function toggleShop() {
+    const next = !shop
+    setShop(next)
+    storeSet('okei.shop', next ? '1' : '0')
   }
 
   async function onFile(e: React.ChangeEvent<HTMLInputElement>) {
@@ -203,7 +260,27 @@ function FullScan() {
 
       <div className="scan-stage">
       <span className="cam-logo" aria-hidden="true"><LogoMark size={22} />Okei</span>
-      {busy ? (
+      {mode === 'barcode' && shop ? (
+        <>
+          <BarcodeScanner onCode={shopScan} resumeKey={resume} fill />
+          {(busy || shopItems[0]) && (
+            <div className={`shop-now ${busy ? 'busy' : shopItems[0].flag}`} role="status" aria-live="polite">
+              {busy ? (
+                <><div className="spinner" style={{ width: 20, height: 20 }} /> {t('mode.barcode.busy')}</>
+              ) : (
+                <Link href={`/resultat/${shopItems[0].id}`} className="shop-now-link">
+                  <span className="flag-icon"><FlagIcon flag={shopItems[0].flag} size={24} /></span>
+                  <span className="stack" style={{ gap: 0, minWidth: 0 }}>
+                    <span className="small shop-name">{shopItems[0].name ?? t('res.barcode', { ean: shopItems[0].ean })}</span>
+                    <strong>{t(`word.${shopItems[0].flag}`)}: {f(shopItems[0].headlineMsg, shopItems[0].headline ?? '')}</strong>
+                  </span>
+                  <span className="small" style={{ marginLeft: 'auto', flex: 'none' }}>{t('shop.details')} ›</span>
+                </Link>
+              )}
+            </div>
+          )}
+        </>
+      ) : busy ? (
         <div className="camera scan-fill" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', gap: 16, color: '#fff' }}>
           <div className="bob"><Mascot mood="unsure" size={120} /></div>
           <span style={{ fontWeight: 600 }}>{t(`mode.${mode}.busy`)}</span>
@@ -222,6 +299,22 @@ function FullScan() {
         </>
       )}
       </div>
+
+      {mode === 'barcode' && (
+        <div className="row shop-bar">
+          <button className="who-chip" aria-pressed={shop} onClick={toggleShop}>🛒 {t('shop.toggle')}</button>
+          {shop && shopItems.length > 1 && (
+            <div className="chip-scroll shop-trail" aria-label={t('shop.trail')}>
+              {shopItems.slice(1).map((it) => (
+                <Link key={it.id} href={`/resultat/${it.id}`} className={`shop-dot ${it.flag}`} title={it.name ?? it.ean}>
+                  <FlagIcon flag={it.flag} size={14} /> <span>{(it.name ?? it.ean).slice(0, 18)}</span>
+                </Link>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+      {mode === 'label' && forEan && <p className="alert info small" style={{ margin: 0 }}>{t('contrib.hint', { ean: forEan })}</p>}
 
       {error && <div className="alert error" role="alert">{error}</div>}
     </main>

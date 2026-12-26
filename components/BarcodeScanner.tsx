@@ -9,9 +9,11 @@ interface Props {
   paused?: boolean
   /** Fyll resten av skjermen (skannesiden). */
   fill?: boolean
+  /** Øk tallet for å starte skanneren igjen etter et treff (butikkmodus). */
+  resumeKey?: number
 }
 
-export default function BarcodeScanner({ onCode, paused, fill }: Props) {
+export default function BarcodeScanner({ onCode, paused, fill, resumeKey }: Props) {
   const { t } = useT()
   const videoRef = useRef<HTMLVideoElement>(null)
   const [status, setStatus] = useState<'starting' | 'running' | 'denied' | 'unsupported'>('starting')
@@ -67,7 +69,7 @@ export default function BarcodeScanner({ onCode, paused, fill }: Props) {
       cancelled = true
       controls?.stop()
     }
-  }, [paused])
+  }, [paused, resumeKey])
 
   function submitManual(e: React.FormEvent) {
     e.preventDefault()
